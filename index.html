@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>U.S. Household Monthly Expenses Calculator - Majharul</title>
+  <style>
+    :root{--bg:#0f1724;--card:#0b1220;--accent:#38bdf8;--muted:#9ca3af;--glass: rgba(255,255,255,0.03)}
+    *{box-sizing:border-box;font-family:Inter,ui-sans-serif,system-ui,Segoe UI,Roboto,-apple-system,'Helvetica Neue',Arial}
+    body{margin:0;min-height:100vh;background:linear-gradient(180deg,#071023 0%,#0b1220 100%);color:#e6eef8;display:flex;align-items:center;justify-content:center;padding:28px}
+    .card{width:100%;max-width:920px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:12px;padding:20px;box-shadow:0 6px 30px rgba(2,6,23,0.7);border:1px solid rgba(255,255,255,0.03)}
+    h1{margin:0 0 8px;font-size:20px}
+    p.lead{margin:0 0 18px;color:var(--muted)}
+    .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+    label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+    .field{background:var(--glass);padding:12px;border-radius:8px;border:1px solid rgba(255,255,255,0.02)}
+    input[type="number"], input[type="text"]{width:100%;padding:8px 10px;border-radius:6px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit;font-size:15px}
+    .full{grid-column:1 / -1}
+    .results{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:16px}
+    .result-card{background:rgba(255,255,255,0.02);padding:14px;border-radius:10px;text-align:center;border:1px solid rgba(255,255,255,0.025)}
+    .result-card .num{font-size:20px;font-weight:700;margin-top:6px}
+    .muted{color:var(--muted);font-size:13px}
+    .controls{display:flex;gap:10px;margin-top:18px;align-items:center}
+    button{background:var(--accent);border:none;padding:10px 14px;border-radius:10px;color:#071022;font-weight:700;cursor:pointer}
+    button.secondary{background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--muted);font-weight:600}
+    footer{margin-top:14px;color:var(--muted);font-size:13px}
+    @media (max-width:720px){.grid{grid-template-columns:1fr}.results{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <div class="card" role="application">
+    <h1>U.S. Household Monthly Expenses Calculator - Majharul</h1>
+    <p class="lead">Enter your monthly expenses to see total cost and breakdown. Live update as you type.</p>
+
+    <div class="grid">
+      <div>
+        <label>Housing (Rent/Mortgage)</label>
+        <div class="field"><input id="housing" type="number" min="0" step="1" value="0"></div>
+      </div>
+      <div>
+        <label>Utilities (Electricity, Water, Gas)</label>
+        <div class="field"><input id="utilities" type="number" min="0" step="1" value="0"></div>
+      </div>
+      <div>
+        <label>Internet & Streaming</label>
+        <div class="field"><input id="internet" type="number" min="0" step="1" value="0"></div>
+      </div>
+      <div>
+        <label>Food & Groceries</label>
+        <div class="field"><input id="food" type="number" min="0" step="1" value="0"></div>
+      </div>
+      <div>
+        <label>Transportation (Car, Gas, Insurance)</label>
+        <div class="field"><input id="transport" type="number" min="0" step="1" value="0"></div>
+      </div>
+      <div>
+        <label>Healthcare (Insurance + Out-of-pocket)</label>
+        <div class="field"><input id="healthcare" type="number" min="0" step="1" value="0"></div>
+      </div>
+      <div>
+        <label>Phone Plan</label>
+        <div class="field"><input id="phone" type="number" min="0" step="1" value="0"></div>
+      </div>
+      <div>
+        <label>Childcare / Education</label>
+        <div class="field"><input id="childcare" type="number" min="0" step="1" value="0"></div>
+      </div>
+      <div>
+        <label>Entertainment & Personal Spending</label>
+        <div class="field"><input id="entertainment" type="number" min="0" step="1" value="0"></div>
+      </div>
+      <div>
+        <label>Miscellaneous (Clothes, Debt, Savings)</label>
+        <div class="field"><input id="misc" type="number" min="0" step="1" value="0"></div>
+      </div>
+      <div class="full">
+        <label>Note (optional)</label>
+        <div class="field"><input id="note" type="text" placeholder="e.g., family of 4, with daycare"></div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button id="calcBtn">Recalculate</button>
+      <button class="secondary" id="resetBtn">Reset to defaults</button>
+    </div>
+
+    <div class="results" aria-live="polite">
+      <div class="result-card">
+        <div class="muted">Total Monthly Expenses</div>
+        <div id="total" class="num">$0</div>
+      </div>
+      <div class="result-card">
+        <div class="muted">Annualized Expenses</div>
+        <div id="annual" class="num">$0</div>
+      </div>
+    </div>
+
+    <footer>Tip: Change values and click <strong>Recalculate</strong> or modify inputs to update instantly.</footer>
+  </div>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const fmt = n => '$' + Number(n).toLocaleString(undefined,{minimumFractionDigits:0});
+
+    function readNumber(id){
+      const v = parseFloat($(id).value);
+      return isNaN(v) ? 0 : v;
+    }
+
+    function calculate(){
+      const housing = readNumber('housing');
+      const utilities = readNumber('utilities');
+      const internet = readNumber('internet');
+      const food = readNumber('food');
+      const transport = readNumber('transport');
+      const healthcare = readNumber('healthcare');
+      const phone = readNumber('phone');
+      const childcare = readNumber('childcare');
+      const entertainment = readNumber('entertainment');
+      const misc = readNumber('misc');
+
+      const total = housing+utilities+internet+food+transport+healthcare+phone+childcare+entertainment+misc;
+      const annual = total*12;
+
+      $('total').textContent = fmt(total);
+      $('annual').textContent = fmt(annual);
+    }
+
+    document.querySelectorAll('input').forEach(inp => inp.addEventListener('input', calculate));
+    $('calcBtn').addEventListener('click', calculate);
+    $('resetBtn').addEventListener('click', ()=>{
+      $('housing').value=0;
+      $('utilities').value=0;
+      $('internet').value=0;
+      $('food').value=0;
+      $('transport').value=0;
+      $('healthcare').value=0;
+      $('phone').value=0;
+      $('childcare').value=0;
+      $('entertainment').value=0;
+      $('misc').value=0;
+      $('note').value='';
+      calculate();
+    });
+
+    calculate();
+  </script>
+</body>
+</html>
